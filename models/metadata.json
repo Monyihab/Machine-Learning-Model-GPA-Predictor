@@ -1,0 +1,77 @@
+{
+    "features": [
+        "Age",
+        "Gender",
+        "Ethnicity",
+        "ParentalEducation",
+        "StudyTimeWeekly",
+        "Absences",
+        "Tutoring",
+        "ParentalSupport",
+        "Extracurricular",
+        "Sports",
+        "Music",
+        "Volunteering"
+    ],
+    "best_regression_model": "Linear Regression",
+    "best_classification_model": "Logistic Regression",
+    "grade_labels": {
+        "0": "A",
+        "1": "B",
+        "2": "C",
+        "3": "D",
+        "4": "F"
+    },
+    "regression_results": [
+        {
+            "Model": "Linear Regression",
+            "CV R2": 0.95422219909882,
+            "Test R2": 0.9501435848450773,
+            "MAE": 0.15909471585048368,
+            "RMSE": 0.19687529605807166
+        },
+        {
+            "Model": "Decision Tree",
+            "CV R2": 0.8862820248859402,
+            "Test R2": 0.8662979547127015,
+            "MAE": 0.2540475188291958,
+            "RMSE": 0.3224034835104962
+        },
+        {
+            "Model": "Random Forest",
+            "CV R2": 0.9314654554945283,
+            "Test R2": 0.9188178167483467,
+            "MAE": 0.20006196627223077,
+            "RMSE": 0.251223963771411
+        }
+    ],
+    "classification_results": [
+        {
+            "Model": "Logistic Regression",
+            "CV Accuracy": 0.7129987833718371,
+            "Test Accuracy": 0.7265135699373695,
+            "Precision": 0.7159440409538269,
+            "Recall": 0.7265135699373695,
+            "F1 Score": 0.7149633884557203
+        },
+        {
+            "Model": "Decision Tree",
+            "CV Accuracy": 0.6941943597665168,
+            "Test Accuracy": 0.6743215031315241,
+            "Precision": 0.6798577992262602,
+            "Recall": 0.6743215031315241,
+            "F1 Score": 0.672235041107176
+        },
+        {
+            "Model": "Random Forest",
+            "CV Accuracy": 0.7135291785709403,
+            "Test Accuracy": 0.7181628392484343,
+            "Precision": 0.7255545205366262,
+            "Recall": 0.7181628392484343,
+            "F1 Score": 0.7112122194626292
+        }
+    ],
+    "dataset_records": 2392,
+    "training_records": 1913,
+    "testing_records": 479
+}

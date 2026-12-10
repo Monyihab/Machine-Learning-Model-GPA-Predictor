@@ -1,0 +1,521 @@
+
+import os
+import json
+import joblib
+import numpy as np
+import pandas as pd
+import streamlit as st
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
+st.set_page_config(
+    page_title="GPA Predictor",
+    page_icon="🎓",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_DIR = os.path.join(BASE_DIR, "models")
+
+# ==========================================
+# BLACK AND RED THEME
+# ==========================================
+
+st.markdown("""
+<style>
+.stApp {
+    background-color: #0B0B0F;
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] {
+    background-color: #15151B;
+    border-right: 1px solid #292930;
+}
+
+h1, h2, h3, p, label {
+    color: #FFFFFF;
+}
+
+h1 {
+    font-weight: 800;
+}
+
+div[data-testid="stMetric"] {
+    background-color: #19191F;
+    border: 1px solid #34343D;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+div[data-testid="stMetricValue"] {
+    color: #F04452;
+}
+
+.stButton > button {
+    background-color: #E53945;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-weight: bold;
+}
+
+.stButton > button:hover {
+    background-color: #FF626B;
+    color: white;
+}
+
+div[data-baseweb="input"] input,
+div[data-baseweb="select"] {
+    background-color: #19191F;
+}
+
+hr {
+    border-color: #34343D;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# ==========================================
+# LOAD DATA AND MODELS
+# ==========================================
+
+@st.cache_data
+def load_dataset():
+    possible_files = [
+        os.path.join(BASE_DIR, "Student_performance_data _.csv"),
+        os.path.join(BASE_DIR, "Student_performance_data.csv"),
+        os.path.join(BASE_DIR, "data", "Student_performance_data.csv"),
+        os.path.join(BASE_DIR, "data", "Student_performance_data _.csv")
+    ]
+
+    for path in possible_files:
+        if os.path.exists(path):
+            return pd.read_csv(path)
+
+    return None
+
+
+@st.cache_resource
+def load_models():
+    gpa_path = os.path.join(MODEL_DIR, "gpa_model.pkl")
+    grade_path = os.path.join(MODEL_DIR, "grade_model.pkl")
+    metadata_path = os.path.join(MODEL_DIR, "metadata.json")
+
+    if not all(os.path.exists(p) for p in [
+        gpa_path, grade_path, metadata_path
+    ]):
+        return None
+
+    return {
+        "gpa": joblib.load(gpa_path),
+        "grade": joblib.load(grade_path),
+        "metadata": json.load(open(metadata_path))
+    }
+
+
+df = load_dataset()
+models = load_models()
+
+# ==========================================
+# SIDEBAR
+# ==========================================
+
+with st.sidebar:
+    st.markdown("# 🎓 GPA Predictor")
+    st.caption("AI-POWERED STUDENT ANALYTICS")
+    st.markdown("---")
+
+    page = st.radio(
+        "NAVIGATION",
+        [
+            "Dashboard",
+            "GPA Prediction",
+            "Data Analytics",
+            "Model Performance",
+            "About"
+        ]
+    )
+
+    st.markdown("---")
+    st.caption("MACHINE LEARNING PROJECT")
+    st.caption("Black × Red Edition")
+
+
+# ==========================================
+# CHECK MODEL AVAILABILITY
+# ==========================================
+
+if df is None:
+    st.error(
+        "Dataset not found. Place your student CSV in the project folder "
+        "or inside the data folder."
+    )
+    st.stop()
+
+if models is None:
+    st.warning(
+        "Models are not trained yet. Run train_model.py first."
+    )
+    st.stop()
+
+metadata = models["metadata"]
+gpa_model = models["gpa"]
+grade_model = models["grade"]
+
+GRADE_LABELS = {
+    0: "A",
+    1: "B",
+    2: "C",
+    3: "D",
+    4: "F"
+}
+
+# ==========================================
+# DASHBOARD
+# ==========================================
+
+if page == "Dashboard":
+
+    st.title("Student Performance Dashboard")
+    st.caption("Monitor academic performance and machine learning insights.")
+
+    st.markdown("---")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric("Student Records", f"{len(df):,}")
+    col2.metric("Features", len(metadata["features"]))
+    col3.metric("Regression Models", len(metadata["regression_results"]))
+    col4.metric("Classification Models", len(metadata["classification_results"]))
+
+    st.markdown("## Machine Learning Overview")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("### Best GPA Prediction Model")
+        st.success(metadata["best_regression_model"])
+
+        best_reg = next(
+            x for x in metadata["regression_results"]
+            if x["Model"] == metadata["best_regression_model"]
+        )
+
+        st.metric("Test R²", f"{best_reg['Test R2']:.4f}")
+        st.metric("Mean Absolute Error", f"{best_reg['MAE']:.4f}")
+
+    with col2:
+        st.markdown("### Best Grade Classification Model")
+        st.success(metadata["best_classification_model"])
+
+        best_clf = next(
+            x for x in metadata["classification_results"]
+            if x["Model"] == metadata["best_classification_model"]
+        )
+
+        st.metric("Test Accuracy", f"{best_clf['Test Accuracy']:.2%}")
+        st.metric("F1 Score", f"{best_clf['F1 Score']:.4f}")
+
+    st.markdown("---")
+    st.markdown("## GPA Distribution")
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    fig.patch.set_facecolor("#19191F")
+    ax.set_facecolor("#19191F")
+
+    ax.hist(df["GPA"], bins=25, color="#E53945", edgecolor="#0B0B0F")
+    ax.set_xlabel("GPA", color="white")
+    ax.set_ylabel("Students", color="white")
+    ax.tick_params(colors="white")
+
+    st.pyplot(fig)
+    plt.close(fig)
+
+
+# ==========================================
+# GPA PREDICTION
+# ==========================================
+
+elif page == "GPA Prediction":
+
+    st.title("GPA Prediction")
+    st.caption("Enter student information to generate an AI-powered prediction.")
+
+    st.markdown("---")
+
+    with st.form("prediction_form"):
+
+        st.subheader("Student Information")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            age = st.number_input("Age", 15, 18, 17)
+            gender = st.selectbox("Gender", [0, 1])
+            ethnicity = st.selectbox("Ethnicity", [0, 1, 2, 3])
+
+        with col2:
+            parental_education = st.selectbox(
+                "Parental Education", [0, 1, 2, 3, 4]
+            )
+            study_time = st.slider(
+                "Weekly Study Hours", 0.0, 30.0, 12.0
+            )
+            absences = st.number_input(
+                "Number of Absences", 0, 100, 4
+            )
+
+        with col3:
+            parental_support = st.selectbox(
+                "Parental Support", [0, 1, 2, 3, 4]
+            )
+            tutoring = st.selectbox("Tutoring", [0, 1])
+            extracurricular = st.selectbox(
+                "Extracurricular Activities", [0, 1]
+            )
+
+        st.subheader("Additional Activities")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            sports = st.selectbox("Sports", [0, 1])
+
+        with col2:
+            music = st.selectbox("Music", [0, 1])
+
+        with col3:
+            volunteering = st.selectbox("Volunteering", [0, 1])
+
+        submitted = st.form_submit_button(
+            "PREDICT GPA", use_container_width=True
+        )
+
+    if submitted:
+
+        student = pd.DataFrame([{
+            "Age": age,
+            "Gender": gender,
+            "Ethnicity": ethnicity,
+            "ParentalEducation": parental_education,
+            "StudyTimeWeekly": study_time,
+            "Absences": absences,
+            "Tutoring": tutoring,
+            "ParentalSupport": parental_support,
+            "Extracurricular": extracurricular,
+            "Sports": sports,
+            "Music": music,
+            "Volunteering": volunteering
+        }])[metadata["features"]]
+
+        predicted_gpa = float(
+            np.clip(gpa_model.predict(student)[0], 0, 4)
+        )
+
+        predicted_grade = int(grade_model.predict(student)[0])
+        grade_letter = GRADE_LABELS[predicted_grade]
+
+        st.markdown("---")
+        st.subheader("Prediction Results")
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.metric("Predicted GPA", f"{predicted_gpa:.2f} / 4.00")
+
+        with col2:
+            st.metric("Predicted Grade", grade_letter)
+
+        if predicted_gpa >= 3.5:
+            st.success("Excellent predicted academic performance!")
+        elif predicted_gpa >= 3.0:
+            st.success("Good predicted academic performance.")
+        elif predicted_gpa >= 2.0:
+            st.warning("Moderate predicted academic performance.")
+        else:
+            st.error("The model predicts that this student may need additional academic support.")
+
+        st.caption(
+            "These are model estimates based on the supplied dataset, "
+            "not guaranteed academic results."
+        )
+
+
+# ==========================================
+# DATA ANALYTICS
+# ==========================================
+
+elif page == "Data Analytics":
+
+    st.title("Data Analytics")
+    st.caption("Explore student records and discover performance patterns.")
+
+    st.markdown("---")
+
+    st.subheader("Dataset Preview")
+    st.dataframe(df.head(20), use_container_width=True)
+
+    st.subheader("GPA Distribution")
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.hist(df["GPA"], bins=25, color="#E53945")
+    ax.set_xlabel("GPA")
+    ax.set_ylabel("Number of Students")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Study Time vs GPA")
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.scatter(
+        df["StudyTimeWeekly"],
+        df["GPA"],
+        alpha=0.5,
+        color="#F04452"
+    )
+    ax.set_xlabel("Weekly Study Time")
+    ax.set_ylabel("GPA")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Absences vs GPA")
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.scatter(
+        df["Absences"],
+        df["GPA"],
+        alpha=0.5,
+        color="#F04452"
+    )
+    ax.set_xlabel("Absences")
+    ax.set_ylabel("GPA")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Correlation Heatmap")
+
+    numeric_df = df.select_dtypes(include="number").drop(
+        columns=["StudentID"], errors="ignore"
+    )
+
+    fig, ax = plt.subplots(figsize=(12, 8))
+    sns.heatmap(
+        numeric_df.corr(),
+        annot=True,
+        cmap="coolwarm",
+        fmt=".2f",
+        ax=ax
+    )
+    st.pyplot(fig)
+    plt.close(fig)
+
+
+# ==========================================
+# MODEL PERFORMANCE
+# ==========================================
+
+elif page == "Model Performance":
+
+    st.title("Model Performance")
+    st.caption("Compare regression and classification algorithms.")
+
+    st.markdown("---")
+
+    st.subheader("Regression Models")
+
+    reg_df = pd.DataFrame(metadata["regression_results"])
+    st.dataframe(reg_df, use_container_width=True)
+
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.bar(
+        reg_df["Model"],
+        reg_df["Test R2"],
+        color="#E53945"
+    )
+    ax.set_ylabel("Test R²")
+    ax.set_ylim(0, 1)
+    plt.xticks(rotation=15)
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Classification Models")
+
+    clf_df = pd.DataFrame(metadata["classification_results"])
+    st.dataframe(clf_df, use_container_width=True)
+
+    fig, ax = plt.subplots(figsize=(9, 4))
+    ax.bar(
+        clf_df["Model"],
+        clf_df["Test Accuracy"],
+        color="#E53945"
+    )
+    ax.set_ylabel("Test Accuracy")
+    ax.set_ylim(0, 1)
+    plt.xticks(rotation=15)
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.info(
+        f"Selected GPA model: {metadata['best_regression_model']}"
+    )
+
+    st.info(
+        f"Selected grade model: {metadata['best_classification_model']}"
+    )
+
+
+# ==========================================
+# ABOUT
+# ==========================================
+
+elif page == "About":
+
+    st.title("About GPA Predictor")
+
+    st.markdown("""
+    ### AI-Powered Student Performance Prediction
+
+    GPA Predictor is a machine learning application designed
+    to estimate student academic performance using educational
+    and behavioral data.
+
+    ### Machine Learning Algorithms
+
+    **Regression**
+    - Linear Regression
+    - Decision Tree Regressor
+    - Random Forest Regressor
+
+    **Classification**
+    - Logistic Regression
+    - Decision Tree Classifier
+    - Random Forest Classifier
+
+    ### Dataset Information
+
+    - Student records: 2,392
+    - Prediction target: GPA
+    - Classification target: Grade Class
+    - Regression evaluation: R², MAE, RMSE
+    - Classification evaluation: Accuracy, Precision, Recall, F1
+
+    ### Technology
+
+    - Python
+    - Streamlit
+    - Pandas
+    - Scikit-learn
+    - Matplotlib
+    - Seaborn
+    """)
+
+    st.markdown("---")
+    st.caption("GPA Predictor | Machine Learning Project")
