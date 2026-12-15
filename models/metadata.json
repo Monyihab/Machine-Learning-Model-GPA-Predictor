@@ -41,8 +41,8 @@
             "Model": "Random Forest",
             "CV R2": 0.9314654554945283,
             "Test R2": 0.9188178167483467,
-            "MAE": 0.20006196627223077,
-            "RMSE": 0.251223963771411
+            "MAE": 0.20006196627223075,
+            "RMSE": 0.25122396377141093
         }
     ],
     "classification_results": [
@@ -52,7 +52,8 @@
             "Test Accuracy": 0.7265135699373695,
             "Precision": 0.7159440409538269,
             "Recall": 0.7265135699373695,
-            "F1 Score": 0.7149633884557203
+            "F1 Score": 0.7149633884557203,
+            "Macro F1": 0.5401174486898123
         },
         {
             "Model": "Decision Tree",
@@ -60,7 +61,8 @@
             "Test Accuracy": 0.6743215031315241,
             "Precision": 0.6798577992262602,
             "Recall": 0.6743215031315241,
-            "F1 Score": 0.672235041107176
+            "F1 Score": 0.672235041107176,
+            "Macro F1": 0.5184057434414393
         },
         {
             "Model": "Random Forest",
@@ -68,9 +70,11 @@
             "Test Accuracy": 0.7181628392484343,
             "Precision": 0.7255545205366262,
             "Recall": 0.7181628392484343,
-            "F1 Score": 0.7112122194626292
+            "F1 Score": 0.7112122194626292,
+            "Macro F1": 0.554363059087928
         }
     ],
+    "selection_rule": "best CV score; ties within 0.005 go to the simpler model",
     "dataset_records": 2392,
     "training_records": 1913,
     "testing_records": 479

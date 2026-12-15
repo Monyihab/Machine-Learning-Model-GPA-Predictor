@@ -1,4 +1,3 @@
-
 import os
 import json
 import joblib
@@ -26,20 +25,11 @@ MODEL_DIR = os.path.join(BASE_DIR, "models")
 
 os.makedirs(MODEL_DIR, exist_ok=True)
 
-# Find the dataset in the project folder or data folder
-possible_files = [
-    os.path.join(BASE_DIR, "Student_performance_data _.csv"),
-    os.path.join(BASE_DIR, "Student_performance_data.csv"),
-    os.path.join(BASE_DIR, "data", "Student_performance_data.csv"),
-    os.path.join(BASE_DIR, "data", "Student_performance_data _.csv")
-]
+DATA_PATH = os.path.join(BASE_DIR, "Student_performance_data.csv")
 
-DATA_PATH = next((p for p in possible_files if os.path.exists(p)), None)
-
-if DATA_PATH is None:
+if not os.path.exists(DATA_PATH):
     raise FileNotFoundError(
-        "Student dataset not found. Place your CSV in the project folder "
-        "or inside the data folder."
+        "Student_performance_data.csv not found. Place it next to train_model.py."
     )
 
 print("Loading dataset...")
@@ -121,7 +111,19 @@ for name, model in reg_models.items():
     })
 
 reg_df = pd.DataFrame(reg_results)
-best_reg_name = reg_df.loc[reg_df["Test R2"].idxmax(), "Model"]
+
+
+def pick_best(results, score_col, tolerance=0.005):
+    """Choose the model on cross-validation (never on the test set).
+    If several models are within `tolerance` of the top CV score, prefer the
+    simplest one (the order of `results` goes from simplest to most complex)."""
+    top = results[score_col].max()
+    for _, row in results.iterrows():
+        if row[score_col] >= top - tolerance:
+            return row["Model"]
+
+
+best_reg_name = pick_best(reg_df, "CV R2")
 best_reg_model = reg_models[best_reg_name]
 
 # --------------------------------------------------
@@ -172,11 +174,14 @@ for name, model in clf_models.items():
         )),
         "F1 Score": float(f1_score(
             y_grade_test, predictions, average="weighted", zero_division=0
+        )),
+        "Macro F1": float(f1_score(
+            y_grade_test, predictions, average="macro", zero_division=0
         ))
     })
 
 clf_df = pd.DataFrame(clf_results)
-best_clf_name = clf_df.loc[clf_df["F1 Score"].idxmax(), "Model"]
+best_clf_name = pick_best(clf_df, "CV Accuracy")
 best_clf_model = clf_models[best_clf_name]
 
 # --------------------------------------------------
@@ -199,6 +204,7 @@ metadata = {
     },
     "regression_results": reg_results,
     "classification_results": clf_results,
+    "selection_rule": "best CV score; ties within 0.005 go to the simpler model",
     "dataset_records": int(len(df)),
     "training_records": int(len(X_train)),
     "testing_records": int(len(X_test))

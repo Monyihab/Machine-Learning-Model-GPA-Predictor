@@ -1,4 +1,3 @@
-
 import os
 import json
 import joblib
@@ -89,18 +88,8 @@ hr {
 
 @st.cache_data
 def load_dataset():
-    possible_files = [
-        os.path.join(BASE_DIR, "Student_performance_data _.csv"),
-        os.path.join(BASE_DIR, "Student_performance_data.csv"),
-        os.path.join(BASE_DIR, "data", "Student_performance_data.csv"),
-        os.path.join(BASE_DIR, "data", "Student_performance_data _.csv")
-    ]
-
-    for path in possible_files:
-        if os.path.exists(path):
-            return pd.read_csv(path)
-
-    return None
+    path = os.path.join(BASE_DIR, "Student_performance_data.csv")
+    return pd.read_csv(path) if os.path.exists(path) else None
 
 
 @st.cache_resource
@@ -155,8 +144,8 @@ with st.sidebar:
 
 if df is None:
     st.error(
-        "Dataset not found. Place your student CSV in the project folder "
-        "or inside the data folder."
+        "Dataset not found. Place Student_performance_data.csv "
+        "next to app.py."
     )
     st.stop()
 
@@ -169,6 +158,14 @@ if models is None:
 metadata = models["metadata"]
 gpa_model = models["gpa"]
 grade_model = models["grade"]
+
+# Value labels (from the public Kaggle dataset documentation - verify against your source)
+GENDER = {0: "Male", 1: "Female"}
+ETHNICITY = {0: "Caucasian", 1: "African American", 2: "Asian", 3: "Other"}
+PARENT_EDU = {0: "None", 1: "High School", 2: "Some College",
+              3: "Bachelor's", 4: "Higher"}
+SUPPORT = {0: "None", 1: "Low", 2: "Moderate", 3: "High", 4: "Very High"}
+YES_NO = {0: "No", 1: "Yes"}
 
 GRADE_LABELS = {
     0: "A",
@@ -259,27 +256,29 @@ elif page == "GPA Prediction":
 
         with col1:
             age = st.number_input("Age", 15, 18, 17)
-            gender = st.selectbox("Gender", [0, 1])
-            ethnicity = st.selectbox("Ethnicity", [0, 1, 2, 3])
+            gender = st.selectbox("Gender", list(GENDER), format_func=GENDER.get)
+            ethnicity = st.selectbox("Ethnicity", list(ETHNICITY), format_func=ETHNICITY.get)
 
         with col2:
             parental_education = st.selectbox(
-                "Parental Education", [0, 1, 2, 3, 4]
+                "Parental Education", list(PARENT_EDU), index=2,
+                format_func=PARENT_EDU.get
             )
             study_time = st.slider(
-                "Weekly Study Hours", 0.0, 30.0, 12.0
+                "Weekly Study Hours", 0.0, 20.0, 10.0
             )
             absences = st.number_input(
-                "Number of Absences", 0, 100, 4
+                "Number of Absences", 0, 30, 4
             )
 
         with col3:
             parental_support = st.selectbox(
-                "Parental Support", [0, 1, 2, 3, 4]
+                "Parental Support", list(SUPPORT), index=2,
+                format_func=SUPPORT.get
             )
-            tutoring = st.selectbox("Tutoring", [0, 1])
+            tutoring = st.selectbox("Tutoring", list(YES_NO), format_func=YES_NO.get)
             extracurricular = st.selectbox(
-                "Extracurricular Activities", [0, 1]
+                "Extracurricular Activities", list(YES_NO), format_func=YES_NO.get
             )
 
         st.subheader("Additional Activities")
@@ -287,13 +286,13 @@ elif page == "GPA Prediction":
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            sports = st.selectbox("Sports", [0, 1])
+            sports = st.selectbox("Sports", list(YES_NO), format_func=YES_NO.get)
 
         with col2:
-            music = st.selectbox("Music", [0, 1])
+            music = st.selectbox("Music", list(YES_NO), format_func=YES_NO.get)
 
         with col3:
-            volunteering = st.selectbox("Volunteering", [0, 1])
+            volunteering = st.selectbox("Volunteering", list(YES_NO), format_func=YES_NO.get)
 
         submitted = st.form_submit_button(
             "PREDICT GPA", use_container_width=True
@@ -480,7 +479,7 @@ elif page == "About":
 
     st.title("About GPA Predictor")
 
-    st.markdown("""
+    st.markdown(f"""
     ### AI-Powered Student Performance Prediction
 
     GPA Predictor is a machine learning application designed
@@ -501,7 +500,7 @@ elif page == "About":
 
     ### Dataset Information
 
-    - Student records: 2,392
+    - Student records: {len(df):,}
     - Prediction target: GPA
     - Classification target: Grade Class
     - Regression evaluation: R², MAE, RMSE
@@ -515,6 +514,16 @@ elif page == "About":
     - Scikit-learn
     - Matplotlib
     - Seaborn
+    """)
+
+    st.markdown("""
+    ### Limitations
+
+    - Absences are by far the strongest predictor, so predictions mostly
+      reflect attendance.
+    - Grade classes are derived from GPA, and the rare A class is predicted
+      poorly (see Model Performance).
+    - Trained on one dataset; do not use for real decisions about students.
     """)
 
     st.markdown("---")
