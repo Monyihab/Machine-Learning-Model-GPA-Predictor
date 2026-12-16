@@ -1,3 +1,4 @@
+
 import os
 import json
 import joblib
@@ -22,42 +23,70 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "models")
 
 # ==========================================
-# BLACK AND RED THEME
+# NAVY AND TEAL THEME
 # ==========================================
 
 st.markdown("""
 <style>
+:root {
+    --navy: #0E1020;
+    --navy-light: #171B30;
+    --teal: #1598B5;
+    --teal-hover: #087F9D;
+    --orange: #E58A16;
+    --green: #079B78;
+    --page: #F7F8FA;
+    --surface: #FFFFFF;
+    --text: #20283A;
+    --muted: #697386;
+    --border: #E2E6EC;
+}
+
 .stApp {
-    background-color: #0B0B0F;
-    color: #FFFFFF;
+    background-color: var(--page);
+    color: var(--text);
+}
+
+[data-testid="stHeader"] {
+    background-color: var(--page);
 }
 
 [data-testid="stSidebar"] {
-    background-color: #15151B;
-    border-right: 1px solid #292930;
+    background-color: var(--navy);
+    border-right: 1px solid #252A40;
 }
 
-h1, h2, h3, p, label {
-    color: #FFFFFF;
+[data-testid="stSidebar"] * {
+    color: #F5F7FB;
 }
 
-h1 {
-    font-weight: 800;
+h1, h2, h3, h4, p, label,
+[data-testid="stMarkdownContainer"] {
+    color: var(--text);
+}
+
+h1, h2, h3 {
+    font-weight: 750;
 }
 
 div[data-testid="stMetric"] {
-    background-color: #19191F;
-    border: 1px solid #34343D;
+    background-color: var(--surface);
+    border: 1px solid var(--border);
     padding: 20px;
     border-radius: 12px;
 }
 
-div[data-testid="stMetricValue"] {
-    color: #F04452;
+div[data-testid="stMetricLabel"] {
+    color: var(--muted);
 }
 
-.stButton > button {
-    background-color: #E53945;
+div[data-testid="stMetricValue"] {
+    color: var(--teal);
+}
+
+.stButton > button,
+.stFormSubmitButton > button {
+    background-color: var(--teal);
     color: white;
     border: none;
     border-radius: 8px;
@@ -65,18 +94,36 @@ div[data-testid="stMetricValue"] {
     font-weight: bold;
 }
 
-.stButton > button:hover {
-    background-color: #FF626B;
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background-color: var(--teal-hover);
     color: white;
+    border: none;
 }
 
 div[data-baseweb="input"] input,
-div[data-baseweb="select"] {
-    background-color: #19191F;
+div[data-baseweb="select"] > div,
+div[data-baseweb="textarea"] textarea {
+    background-color: var(--surface);
+    color: var(--text);
+    border-color: var(--border);
+}
+
+[data-testid="stSlider"] [role="slider"] {
+    background-color: var(--teal);
+}
+
+[data-testid="stSlider"] [data-testid="stTickBar"] {
+    background-color: var(--teal);
 }
 
 hr {
-    border-color: #34343D;
+    border-color: var(--border);
+}
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    background-color: var(--surface);
 }
 
 </style>
@@ -161,10 +208,26 @@ grade_model = models["grade"]
 
 # Value labels (from the public Kaggle dataset documentation - verify against your source)
 GENDER = {0: "Male", 1: "Female"}
-ETHNICITY = {0: "Caucasian", 1: "African American", 2: "Asian", 3: "Other"}
-PARENT_EDU = {0: "None", 1: "High School", 2: "Some College",
-              3: "Bachelor's", 4: "Higher"}
-SUPPORT = {0: "None", 1: "Low", 2: "Moderate", 3: "High", 4: "Very High"}
+ETHNICITY = {
+    0: "Caucasian",
+    1: "African American",
+    2: "Asian",
+    3: "Other"
+}
+PARENT_EDU = {
+    0: "None",
+    1: "High School",
+    2: "Some College",
+    3: "Bachelor's",
+    4: "Higher"
+}
+SUPPORT = {
+    0: "None",
+    1: "Low",
+    2: "Moderate",
+    3: "High",
+    4: "Very High"
+}
 YES_NO = {0: "No", 1: "Yes"}
 
 GRADE_LABELS = {
@@ -228,7 +291,12 @@ if page == "Dashboard":
     fig.patch.set_facecolor("#19191F")
     ax.set_facecolor("#19191F")
 
-    ax.hist(df["GPA"], bins=25, color="#E53945", edgecolor="#0B0B0F")
+    ax.hist(
+        df["GPA"],
+        bins=25,
+        color="#1598B5",
+        edgecolor="#0B0B0F"
+    )
     ax.set_xlabel("GPA", color="white")
     ax.set_ylabel("Students", color="white")
     ax.tick_params(colors="white")
@@ -256,29 +324,53 @@ elif page == "GPA Prediction":
 
         with col1:
             age = st.number_input("Age", 15, 18, 17)
-            gender = st.selectbox("Gender", list(GENDER), format_func=GENDER.get)
-            ethnicity = st.selectbox("Ethnicity", list(ETHNICITY), format_func=ETHNICITY.get)
+            gender = st.selectbox(
+                "Gender",
+                list(GENDER),
+                format_func=GENDER.get
+            )
+            ethnicity = st.selectbox(
+                "Ethnicity",
+                list(ETHNICITY),
+                format_func=ETHNICITY.get
+            )
 
         with col2:
             parental_education = st.selectbox(
-                "Parental Education", list(PARENT_EDU), index=2,
+                "Parental Education",
+                list(PARENT_EDU),
+                index=2,
                 format_func=PARENT_EDU.get
             )
             study_time = st.slider(
-                "Weekly Study Hours", 0.0, 20.0, 10.0
+                "Weekly Study Hours",
+                0.0,
+                20.0,
+                10.0
             )
             absences = st.number_input(
-                "Number of Absences", 0, 30, 4
+                "Number of Absences",
+                0,
+                30,
+                4
             )
 
         with col3:
             parental_support = st.selectbox(
-                "Parental Support", list(SUPPORT), index=2,
+                "Parental Support",
+                list(SUPPORT),
+                index=2,
                 format_func=SUPPORT.get
             )
-            tutoring = st.selectbox("Tutoring", list(YES_NO), format_func=YES_NO.get)
+            tutoring = st.selectbox(
+                "Tutoring",
+                list(YES_NO),
+                format_func=YES_NO.get
+            )
             extracurricular = st.selectbox(
-                "Extracurricular Activities", list(YES_NO), format_func=YES_NO.get
+                "Extracurricular Activities",
+                list(YES_NO),
+                format_func=YES_NO.get
             )
 
         st.subheader("Additional Activities")
@@ -286,16 +378,29 @@ elif page == "GPA Prediction":
         col1, col2, col3 = st.columns(3)
 
         with col1:
-            sports = st.selectbox("Sports", list(YES_NO), format_func=YES_NO.get)
+            sports = st.selectbox(
+                "Sports",
+                list(YES_NO),
+                format_func=YES_NO.get
+            )
 
         with col2:
-            music = st.selectbox("Music", list(YES_NO), format_func=YES_NO.get)
+            music = st.selectbox(
+                "Music",
+                list(YES_NO),
+                format_func=YES_NO.get
+            )
 
         with col3:
-            volunteering = st.selectbox("Volunteering", list(YES_NO), format_func=YES_NO.get)
+            volunteering = st.selectbox(
+                "Volunteering",
+                list(YES_NO),
+                format_func=YES_NO.get
+            )
 
         submitted = st.form_submit_button(
-            "PREDICT GPA", use_container_width=True
+            "PREDICT GPA",
+            use_container_width=True
         )
 
     if submitted:
@@ -328,7 +433,10 @@ elif page == "GPA Prediction":
         col1, col2 = st.columns(2)
 
         with col1:
-            st.metric("Predicted GPA", f"{predicted_gpa:.2f} / 4.00")
+            st.metric(
+                "Predicted GPA",
+                f"{predicted_gpa:.2f} / 4.00"
+            )
 
         with col2:
             st.metric("Predicted Grade", grade_letter)
@@ -340,7 +448,10 @@ elif page == "GPA Prediction":
         elif predicted_gpa >= 2.0:
             st.warning("Moderate predicted academic performance.")
         else:
-            st.error("The model predicts that this student may need additional academic support.")
+            st.error(
+                "The model predicts that this student may need "
+                "additional academic support."
+            )
 
         st.caption(
             "These are model estimates based on the supplied dataset, "
@@ -365,7 +476,7 @@ elif page == "Data Analytics":
     st.subheader("GPA Distribution")
 
     fig, ax = plt.subplots(figsize=(10, 4))
-    ax.hist(df["GPA"], bins=25, color="#E53945")
+    ax.hist(df["GPA"], bins=25, color="#1598B5")
     ax.set_xlabel("GPA")
     ax.set_ylabel("Number of Students")
     st.pyplot(fig)
@@ -378,7 +489,7 @@ elif page == "Data Analytics":
         df["StudyTimeWeekly"],
         df["GPA"],
         alpha=0.5,
-        color="#F04452"
+        color="#1598B5"
     )
     ax.set_xlabel("Weekly Study Time")
     ax.set_ylabel("GPA")
@@ -392,7 +503,7 @@ elif page == "Data Analytics":
         df["Absences"],
         df["GPA"],
         alpha=0.5,
-        color="#F04452"
+        color="#1598B5"
     )
     ax.set_xlabel("Absences")
     ax.set_ylabel("GPA")
@@ -402,7 +513,8 @@ elif page == "Data Analytics":
     st.subheader("Correlation Heatmap")
 
     numeric_df = df.select_dtypes(include="number").drop(
-        columns=["StudentID"], errors="ignore"
+        columns=["StudentID"],
+        errors="ignore"
     )
 
     fig, ax = plt.subplots(figsize=(12, 8))
@@ -437,7 +549,7 @@ elif page == "Model Performance":
     ax.bar(
         reg_df["Model"],
         reg_df["Test R2"],
-        color="#E53945"
+        color="#1598B5"
     )
     ax.set_ylabel("Test R²")
     ax.set_ylim(0, 1)
@@ -454,7 +566,7 @@ elif page == "Model Performance":
     ax.bar(
         clf_df["Model"],
         clf_df["Test Accuracy"],
-        color="#E53945"
+        color="#1598B5"
     )
     ax.set_ylabel("Test Accuracy")
     ax.set_ylim(0, 1)
@@ -520,9 +632,9 @@ elif page == "About":
     ### Limitations
 
     - Absences are by far the strongest predictor, so predictions mostly
-      reflect attendance.
+    reflect attendance.
     - Grade classes are derived from GPA, and the rare A class is predicted
-      poorly (see Model Performance).
+    poorly (see Model Performance).
     - Trained on one dataset; do not use for real decisions about students.
     """)
 
